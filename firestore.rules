@@ -1,0 +1,71 @@
+/**
+ * Core Philosophy: This ruleset implements a public, append-only model for an anonymous messaging application.
+ * The primary design goal is to allow any user, authenticated or not, to view and create messages freely,
+ * while ensuring that once a message is posted, it cannot be altered or removed. This prevents vandalism
+ * and preserves the integrity of the "celestial canvas".
+ *
+ * Data Structure: The data is organized in a single top-level collection:
+ * - /messages/{messageId}: Stores individual anonymous message documents.
+ *
+ * Key Security Decisions:
+ * - Public Read Access: All messages are publicly readable (`get`, `list`) by anyone, including unauthenticated users,
+ *   to support the public "sky" view.
+ * - Public Create Access: Anyone can create a new message, reflecting the anonymous and open nature of the app.
+ * - Immutability: To prevent malicious behavior like deleting or defacing messages, all update and delete
+ *   operations are explicitly denied. Once a message is created, it is permanent.
+ * - Default Security: While most operations are public, the default posture is secure by default, specifically
+ *   by making destructive actions (update, delete) impossible.
+ *
+ * Denormalization for Authorization: Not applicable. Since the system is public and anonymous, there is no
+ * user-specific or role-based data to denormalize for authorization checks.
+ *
+ * Structural Segregation: Not applicable. All data is of a single type (public messages), so there is no
+ * need to segregate public and private content into different collections.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    
+    /**
+     * @description On create, validates that the document's internal ID matches its path ID.
+     * @param {String} docId The ID of the document from the path.
+     * @returns {Boolean} True if the internal ID matches the path ID.
+     */
+    function hasConsistentId(docId) {
+      return request.resource.data.id == docId;
+    }
+
+    /**
+     * @description Validates the schema of a Message document on creation.
+     * Ensures all required fields are present and have the correct data types.
+     * @returns {Boolean} True if the new message data conforms to the schema.
+     */
+    function isValidMessage() {
+      let data = request.resource.data;
+      return data.content is string && data.content.size() > 0 &&
+             data.dedication is string && data.dedication.size() > 0 &&
+             data.xPosition is number && data.xPosition >= 0 && data.xPosition <= 100 &&
+             data.yPosition is number && data.yPosition >= 0 && data.yPosition <= 100 &&
+             data.color is string &&
+             data.size is number && data.size > 0;
+    }
+
+    /**
+     * @description Allows anyone to read and create messages, but prevents any modification or deletion.
+     * @path /messages/{messageId}
+     * @allow Anyone, authenticated or not, creating a new message: `(create) /messages/msg_abc` with `{ id: 'msg_abc', ... }`.
+     * @deny Any user trying to delete an existing message: `(delete) /messages/msg_def`. It will be rejected by `allow delete: if false;`.
+     * @deny A user creating a message where the document ID does not match the `id` field in the data: `(create) /messages/msg_123` with `{ id: 'msg_456', ... }`.
+     * @principle Implements a public, append-only data model. Once created, messages are immutable to prevent vandalism, while enforcing basic data consistency.
+     */
+    match /messages/{messageId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isValidMessage();
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

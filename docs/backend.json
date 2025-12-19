@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents an anonymous message displayed in the celestial canvas.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the message."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text content of the anonymous message."
+        },
+        "dedication": {
+          "type": "string",
+          "description": "A dedication for the message."
+        },
+        "xPosition": {
+          "type": "number",
+          "description": "The x-coordinate of the message's location in the universe view."
+        },
+        "yPosition": {
+          "type": "number",
+          "description": "The y-coordinate of the message's location in the universe view."
+        },
+        "color": {
+          "type": "string",
+          "description": "The color of the message's visual representation.",
+          "format": "string"
+        },
+        "size": {
+          "type": "number",
+          "description": "The size of the message's visual representation."
+        }
+      },
+      "required": [
+        "id",
+        "content",
+        "dedication",
+        "xPosition",
+        "yPosition",
+        "color",
+        "size"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Stores anonymous messages displayed in the celestial canvas.",
+          "params": [
+            {
+              "name": "messageId",
+              "description": "Unique identifier for the message."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Given the requirement for anonymous messages displayed in a celestial canvas, and the absence of user-specific data beyond the anonymous authentication, the data structure should be optimized for simple reads and writes of message data. The primary collection will be `messages`, containing documents that store the message content, position, color, and size. Since authorization is not a concern in this scenario and all messages are public, there is no need to denormalize any access control data. The absence of user-specific data and anonymous nature of messages avoids the need for complex authorization rules or user-specific collections. Since users can create and view messages without authentication, list operations are inherently public and do not need filtering. This design supports QAPs trivially, as no authorization is required for reading any message."
+  }
+}
